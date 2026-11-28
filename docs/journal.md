@@ -30,4 +30,12 @@
 - LiteLLM + Postgres + Redis + Ollama with Compose: all healthy,
   chat through the gateway, fallback tested, spend logged in Postgres.
 
+## Sat 11/28 — Day 5 Parts A and B
+- Virtual keys: team budget, allowed models (403), rate limit (429),
+  budget (422, soft edge: 0.000242 for 0.0002), block (401).
+- LibreChat + MongoDB + Meilisearch behind the gateway, own key librechat-app.
+- Proof in LiteLLM logs: per-user attribution (End User), prompt tokens grow
+  with the conversation, title generation = 2nd request per new chat.
+- Memory: Ollama 1.18 GiB, LiteLLM 1.1 GiB, 4.4 GiB available, swap unused.
+
 

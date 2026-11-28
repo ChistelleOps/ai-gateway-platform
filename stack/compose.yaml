@@ -116,6 +116,7 @@ services:
 volumes:
   pgdata:
   ollama:
+    external: true
     name: ollama
   mongodata:
   meilidata:
