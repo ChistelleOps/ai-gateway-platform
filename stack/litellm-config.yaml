@@ -19,7 +19,7 @@ router_settings:
   fallbacks: [{"llama3.2": ["qwen-small"]}]
 
 litellm_settings:
-  request_timeout: 120
+  request_timeout: 90
   drop_params: true
 
 general_settings:

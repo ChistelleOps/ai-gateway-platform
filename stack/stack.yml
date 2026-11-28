@@ -121,7 +121,7 @@ secrets:
 
 configs:
   litellm_config:
-    name: litellm_config_v1
+    name: litellm_config_v2
     file: ./litellm-config.yaml
   librechat_config:
     name: librechat_config_v1

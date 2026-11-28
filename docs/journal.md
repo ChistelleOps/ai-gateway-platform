@@ -38,4 +38,6 @@
   with the conversation, title generation = 2nd request per new chat.
 - Memory: Ollama 1.18 GiB, LiteLLM 1.1 GiB, 4.4 GiB available, swap unused.
 
+After moving to Swarm, curl to localhost:4000 hung, but the service was healthy. The logs showed health checks passing inside the containers, so the problem was the path in. curl -v showed localhost resolved to ::1 (IPv6) first. Swarm's routing mesh only forwards IPv4. With 127.0.0.1 it answered at once.
+
 
