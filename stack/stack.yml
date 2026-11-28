@@ -1,0 +1,142 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: litellm
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      retries: 10
+    deploy:
+      replicas: 1
+
+  redis:
+    image: redis:7-alpine
+    secrets: [redis_password]
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$(cat /run/secrets/redis_password)\""]
+    deploy:
+      replicas: 1
+
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 3G
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    secrets: [litellm_master_key, litellm_salt_key, redis_password, postgres_password]
+    configs:
+      - source: litellm_config
+        target: /app/config.yaml
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        export LITELLM_MASTER_KEY="$$(cat /run/secrets/litellm_master_key)"
+        export LITELLM_SALT_KEY="$$(cat /run/secrets/litellm_salt_key)"
+        export REDIS_PASSWORD="$$(cat /run/secrets/redis_password)"
+        export DATABASE_URL="postgresql://litellm:$$(cat /run/secrets/postgres_password)@db:5432/litellm"
+        exec litellm --config /app/config.yaml --port 4000
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        monitor: 60s
+      rollback_config:
+        parallelism: 1
+        order: start-first
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          memory: 1500M
+
+  mongodb:
+    image: mongo:8
+    command: ["mongod", "--noauth"]
+    volumes:
+      - mongodata:/data/db
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meilidata:/meili_data
+
+  librechat:
+    image: ghcr.io/danny-avila/librechat:latest
+    configs:
+      - source: librechat_config
+        target: /app/librechat.yaml
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      DOMAIN_CLIENT: http://localhost:3080
+      DOMAIN_SERVER: http://localhost:3080
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      CREDS_KEY: ${CREDS_KEY}
+      CREDS_IV: ${CREDS_IV}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      LITELLM_API_KEY: ${LIBRECHAT_LITELLM_KEY}
+      ALLOW_REGISTRATION: "true"
+    ports:
+      - "3080:3080"
+
+secrets:
+  postgres_password:
+    external: true
+  redis_password:
+    external: true
+  litellm_master_key:
+    external: true
+  litellm_salt_key:
+    external: true
+
+configs:
+  litellm_config:
+    name: litellm_config_v1
+    file: ./litellm-config.yaml
+  librechat_config:
+    name: librechat_config_v1
+    file: ./librechat.yaml
+
+volumes:
+  pgdata:
+    external: true
+    name: aigw_pgdata
+  ollama:
+    external: true
+    name: ollama
+  mongodata:
+    external: true
+    name: aigw_mongodata
+  meilidata:
+    external: true
+    name: aigw_meilidata
