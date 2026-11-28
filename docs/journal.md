@@ -40,4 +40,9 @@
 
 After moving to Swarm, curl to localhost:4000 hung, but the service was healthy. The logs showed health checks passing inside the containers, so the problem was the path in. curl -v showed localhost resolved to ::1 (IPv6) first. Swarm's routing mesh only forwards IPv4. With 127.0.0.1 it answered at once.
 
-
+- Swarm: same 3 keys and chats after the move (external volumes).
+- Secrets as files in /run/secrets; config v1 -> v2 rolled with zero failed requests.
+- Broken image on purpose: rollback_completed, loop stayed at 200.
+- Bug: curl localhost:4000 hung on Swarm. localhost resolved to ::1 (IPv6),
+  and the routing mesh forwards IPv4 only. Fixed with 127.0.0.1 (also in the SSH tunnel).
+- Dependency tests moved to Sunday.
