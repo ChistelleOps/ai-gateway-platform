@@ -45,4 +45,5 @@ After moving to Swarm, curl to localhost:4000 hung, but the service was healthy.
 - Broken image on purpose: rollback_completed, loop stayed at 200.
 - Bug: curl localhost:4000 hung on Swarm. localhost resolved to ::1 (IPv6),
   and the routing mesh forwards IPv4 only. Fixed with 127.0.0.1 (also in the SSH tunnel).
+- Zero downtime came from 3 settings together: 2 replicas, start-first ordering, and  a health check, so Swarm only removes an old replica once the new one is healthy. With parallelism 1, it does this one replica at a time.
 - Dependency tests moved to Sunday.
