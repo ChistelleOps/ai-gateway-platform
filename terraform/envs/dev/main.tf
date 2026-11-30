@@ -22,3 +22,13 @@ module "lab_server" {
   ssh_cidr   = var.my_ip_cidr
   public_key = file(pathexpand(var.ssh_public_key_path))
 }
+
+module "k3s_server" {
+  source          = "../../modules/lab-server"
+  name            = "${var.project}-k3s"
+  vpc_id          = data.aws_vpc.default.id
+  subnet_id       = data.aws_subnets.default.ids[0]
+  ssh_cidr        = var.my_ip_cidr
+  public_key      = file(pathexpand(var.ssh_public_key_path))
+  cloud_init_file = "${path.module}/templates/k3s.yaml.tftpl"
+}

@@ -47,3 +47,34 @@ After moving to Swarm, curl to localhost:4000 hung, but the service was healthy.
   and the routing mesh forwards IPv4 only. Fixed with 127.0.0.1 (also in the SSH tunnel).
 - Zero downtime came from 3 settings together: 2 replicas, start-first ordering, and  a health check, so Swarm only removes an old replica once the new one is healthy. With parallelism 1, it does this one replica at a time.
 - Dependency tests moved to Sunday.
+
+## Day 6 (Mon 11/30): k3s cluster with Terraform
+
+**Done**
+- Refactored the lab-server module: cloud-init file is now an optional input (`coalesce`). Plan showed "No changes", so the refactor is safe.
+- Second server from the same module, with a k3s cloud-init template. Node Ready.
+- kubectl from my Mac through an SSH tunnel to 6443. Without the tunnel: connection refused (API server not open to the internet).
+- Deployed `hello` (2 replicas, readiness + liveness, requests/limits).
+
+**Drills**
+- Self-healing: deleted a pod, the ReplicaSet created a new one.
+- Rolling update 1.27 → 1.28: loop stayed 200 the whole time (`maxSurge: 1`, `maxUnavailable: 0`, readiness).
+- Bad image tag: ImagePullBackOff, old pods kept serving, rollout stuck but safe. No automatic rollback in Kubernetes → `kubectl rollout undo`.
+- port-forward: confirmed `nginx/1.28.3` is live.
+
+**Problems and fixes**
+- hello.yaml indentation error → fixed, use `--dry-run=client` before apply.
+- Loop pod: `%{http_code}` not quoted, broken by 2 shells → quoted it.
+- lab-start.sh: wrong `-chdir` path and `$IDS` printing one item → fixed.
+
+**Learned**
+- `rollout undo` makes the cluster differ from Git (drift). The lasting fix is in Git.
+- Liveness must not check dependencies: a DB outage would restart every pod.
+
+rollout undo is the fast emergency button, but it makes the cluster differ from Git. With Argo CD auto-sync, it can even be overwritten. The lasting fix is git revert: Git stays the source of truth, the change is reviewed and logged, and Argo CD rolls it out. In a real incident, I may do both: undo to stop the pain, then revert in Git right away.
+
+Liveness answers one question: is this process stuck, so a restart would help? A DB outage is not fixed by a restart. If liveness checks the DB, one DB problem restarts every pod at once and turns a small outage into a big one. Dependencies go in readiness, or nowhere.
+
+I run kubectl get endpoints. If it's empty, either the Service selector doesn't match the pod labels, or the pod isn't Ready, so I check the readiness probe. If the endpoints are there, I check that targetPort matches the container port.
+
+**Next:** deploy the gateway stack on k3s (Helm, PVCs).
