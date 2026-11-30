@@ -1,0 +1,13 @@
+#cloud-config
+hostname: ${hostname}
+prefer_fqdn_over_hostname: false
+package_update: true
+packages:
+  - git
+  - jq
+  - tmux
+  - sysstat
+  - lsof
+  - bind-utils
+runcmd:
+  - 'curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=stable INSTALL_K3S_SKIP_SELINUX_RPM=true INSTALL_K3S_SELINUX_WARN=true sh -s - server --write-kubeconfig-mode 644'
