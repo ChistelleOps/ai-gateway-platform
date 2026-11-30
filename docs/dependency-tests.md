@@ -38,3 +38,15 @@ Ollama is where both models run. so if it's down, there won't be connexion betwe
 
 Errors for every chat; the fallback can't help (same server)
 When the model backend went down, the gateway's health check stayed green, while every chat returned a 500. Health endpoints only check the gateway's own dependencies, so I add a synthetic check: a real test request on a schedule, which alerts on what users actually experience.
+
+## Kubernetes (Day 7, k3s)
+
+| Test | Result | Why |
+| --- | --- | --- |
+| D1 LiteLLM rollout restart | Virtual key still 200 | Keys live in Postgres; LiteLLM pods are stateless |
+| D2 delete postgres-0 | Same pod name, same PVC/PV, key still 200 | StatefulSet reattaches data-postgres-0 |
+| D3 Ollama rollout restart | Both models still listed, no download | Models live on the ollama-models PVC; Recreate only sets the order |
+| D4 ConfigMap change, no restart | File in pod updated after ~1 min, /v1/models unchanged until rollout restart | LiteLLM reads its config only at startup |
+| D5 Postgres scaled to 0 | LiteLLM 0/1 NotReady, 0 restarts, Service had no endpoints; back to 1/1 by itself | Readiness includes the DB, liveness does not |
+
+Design question from D5: DB in readiness = whole gateway leaves the Service during a DB outage. Trade-off to decide.
