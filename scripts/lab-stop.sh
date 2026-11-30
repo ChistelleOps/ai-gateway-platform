@@ -9,5 +9,4 @@ IDS=(
 echo "Stopping ${IDS[*]} ..."
 aws ec2 stop-instances --instance-ids "${IDS[@]}" --output text > /dev/null
 aws ec2 wait instance-stopped --instance-ids "${IDS[@]}"
-echo "Stopped. Compute billing has stopped. The disk and Elastic IP still
-cost a little."
+echo "Stopped. Compute billing has stopped. The disk and Elastic IP still cost a little."
