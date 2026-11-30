@@ -39,3 +39,9 @@ variable "public_key" {
   description = "SSH public key content"
   type        = string
 }
+
+variable "cloud_init_file" {
+  description = "Path to a cloud-init template. Leave null to use the module's default (Docker server)."
+  type        = string
+  default     = null
+}

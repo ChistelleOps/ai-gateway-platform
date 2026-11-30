@@ -36,8 +36,11 @@ resource "aws_instance" "this" {
   subnet_id                   = var.subnet_id
   vpc_security_group_ids      = [aws_security_group.this.id]
   key_name                    = aws_key_pair.this.key_name
-  user_data                   = templatefile("${path.module}/cloud-init.yaml.tftpl", { hostname = var.name })
   user_data_replace_on_change = true
+  user_data = templatefile(
+    coalesce(var.cloud_init_file, "${path.module}/cloud-init.yaml.tftpl"),
+    { hostname = var.name }
+  )
 
   root_block_device {
     volume_size = var.root_volume_gb
