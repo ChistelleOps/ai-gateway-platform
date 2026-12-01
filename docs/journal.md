@@ -104,3 +104,28 @@ I run kubectl get endpoints. If it's empty, either the Service selector doesn't 
 **Follow-ups:** pin image tags (no `latest`/`main-stable`), Secret encryption at rest, Retain reclaim policy and real storage instead of local-path.
 
 **Next:** Day 8, LibreChat on k3s + Argo CD.
+
+
+## Day 8 (Tue 12/1): LibreChat on k3s + Argo CD
+
+**Done**
+- Early block: Helm chart for hello; `--rollback-on-failure` rolled back a bad image by itself (Helm 4 renamed `--atomic`).
+- B0: read Compose first. Names, MongoDB (no auth), LITELLM_API_KEY, baseURL all matched.
+- MongoDB and Meilisearch as StatefulSets with PVCs. LibreChat with an initContainer (waits for MongoDB), envFrom Secret, config via subPath.
+- LibreChat has its own LiteLLM virtual key (2 models only). First chat through Kubernetes worked.
+- Argo CD quay.io/argoproj/argocd:v3.6.3 installed; admin password changed, initial secret deleted. Application `aigw` on `k8s/aigw`, `main`, auto-sync + selfHeal + prune.
+- 5 GitOps drills (see dependency-tests.md).
+
+**Problems and fixes**
+- `.gitignore` sed didn't match → added `k8s/aigw/*.env` with printf; check-ignore showed both files.
+- LibreChat key pasted in chat → rotated: new key, old key deleted, 401 confirmed.
+- Memory: ~5.1 GB before Argo CD (Ollama 2.2 GB with a model loaded). Deleted the lab namespace to make room.
+
+**Learned**
+- Kubernetes has no depends_on: initContainer or app retries.
+- With selfHeal, kubectl changes don't last; rollback = git revert.
+- LibreChat keeps stream state in memory → needs shared state (Redis) before 2 replicas (Day 9).
+
+**Follow-ups:** Secrets under GitOps (Sealed Secrets / External Secrets); Argo CD manages itself; pin images (LibreChat latest, LiteLLM main-stable, Ollama); MongoDB auth or NetworkPolicy; remove duplicate `.gitignore` line 18; update librechat.yaml config version.
+
+**Next:** Day 9, HA and HPA.

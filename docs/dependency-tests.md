@@ -50,3 +50,13 @@ When the model backend went down, the gateway's health check stayed green, while
 | D5 Postgres scaled to 0 | LiteLLM 0/1 NotReady, 0 restarts, Service had no endpoints; back to 1/1 by itself | Readiness includes the DB, liveness does not |
 
 Design question from D5: DB in readiness = whole gateway leaves the Service during a DB outage. Trade-off to decide.
+
+## GitOps (Day 8, Argo CD)
+
+| Drill | Result | Why |
+| --- | --- | --- |
+| E1 kubectl scale litellm to 1, manual sync | OutOfSync, Diff showed 1 live vs 2 in Git; nothing fixed until Sync | Manual sync only reports drift |
+| E2 same, with automated + selfHeal | Desired count back to 2 in seconds, initiatedBy automated: true; pod ready after its startup probe | selfHeal re-applies Git |
+| E3 Redis limit 128Mi -> 192Mi through PR #28 | New Redis pod; Argo revision = merge commit d94df55; no kubectl apply | The merge is the deploy |
+| E4 bad image through PR #29, then kubectl rollout undo | Undo lasted seconds; selfHeal recreated a bad pod (czgw7) | Git still held the bad tag |
+| E4 git revert through PR #30 | Bad pod removed, main-stable back; the 2 good pods never restarted | Rollback = git revert; maxUnavailable 0 kept zero downtime |
