@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aigw
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ChistelleOps/ai-gateway-platform.git
+    targetRevision: main
+    path: k8s/aigw
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: aigw
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
