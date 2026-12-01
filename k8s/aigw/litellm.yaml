@@ -31,7 +31,7 @@ spec:
     spec:
       containers:
         - name: litellm
-          image: ghcr.io/berriai/litellm:this-tag-does-not-exist
+          image: ghcr.io/berriai/litellm:main-stable
           args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
           env:
             - name: POSTGRES_PASSWORD
