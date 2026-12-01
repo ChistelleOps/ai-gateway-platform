@@ -78,3 +78,29 @@ Liveness answers one question: is this process stuck, so a restart would help? A
 I run kubectl get endpoints. If it's empty, either the Service selector doesn't match the pod labels, or the pod isn't Ready, so I check the readiness probe. If the endpoints are there, I check that targetPort matches the container port.
 
 **Next:** deploy the gateway stack on k3s (Helm, PVCs).
+
+## Day 7 (Mon 11/30): gateway stack on k3s
+
+**Done**
+- Namespace `aigw`. Secret from a git-ignored `secrets.env` (example file committed).
+- Postgres 16 as a StatefulSet with a local-path PVC (5Gi). Redis with password, no persistence.
+- Ollama with a PVC for models (Recreate). Models: llama3.2:1b, qwen2.5:0.5b.
+- LiteLLM: ConfigMap generated from `stack/litellm-config.yaml`, startup/readiness/liveness probes, 2 replicas.
+- First chat completion through Kubernetes (port-forward → LiteLLM → Ollama).
+
+**Problems and fixes**
+- `.gitignore` line not working at first → `git check-ignore` caught it before any real value was written.
+- Redis: Compose uses `--requirepass`, config reads `os.environ/REDIS_PASSWORD` → added to the Secret, Redis and LiteLLM.
+- LiteLLM OOMKilled at 1Gi → raised to 2Gi; `kubectl top` shows ~1Gi at rest.
+- `$MASTER` empty in another terminal window → `${#VAR}` to check length safely.
+- SSH tunnel dropped when idle → `ServerAliveInterval 60`.
+
+**Learned**
+- Secrets are base64, not encrypted. `$(VAR)` works in args/env, not in probes.
+- ConfigMap changes need a rollout restart.
+- CPU limit throttles (compressible), memory limit kills (not compressible).
+- Readiness with the DB: a DB outage removes every LiteLLM pod from the Service.
+
+**Follow-ups:** pin image tags (no `latest`/`main-stable`), Secret encryption at rest, Retain reclaim policy and real storage instead of local-path.
+
+**Next:** Day 8, LibreChat on k3s + Argo CD.
