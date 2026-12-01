@@ -16,3 +16,5 @@ kubeconfig*
 .DS_Store
 .vscode/
 k8s/aigw/secrets.env
+
+k8s/aigw/*.env
