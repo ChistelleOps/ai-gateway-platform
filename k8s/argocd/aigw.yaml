@@ -12,7 +12,15 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: aigw
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: litellm
+      jsonPointers:
+        - /spec/replicas
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
