@@ -9,3 +9,8 @@ output "public_ip" {
 output "ssh_command" {
   value = "ssh ec2-user@${aws_eip.this.public_ip}"
 }
+
+output "security_group_id" {
+  description = "ID of the server's security group"
+  value       = aws_security_group.this.id
+}

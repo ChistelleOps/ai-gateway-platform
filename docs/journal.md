@@ -128,3 +128,25 @@ I run kubectl get endpoints. If it's empty, either the Service selector doesn't 
 **Follow-ups:** Secrets under GitOps (Sealed Secrets / External Secrets); Argo CD manages itself; pin images (LibreChat latest, LiteLLM main-stable, Ollama); MongoDB auth or NetworkPolicy; remove duplicate `.gitignore` line 18; update librechat.yaml config version.
 
 **Next:** Day 9, HA and HPA.
+
+## Day 9 (Wed 12/2): high availability and autoscaling
+
+**Done**
+- PDBs for LiteLLM and LibreChat (minAvailable 1).
+- HPA for LiteLLM: 2-3 pods, 70% CPU. Argo CD ignores litellm replicas (ignoreDifferences + RespectIgnoreDifferences).
+- LibreChat: 2 replicas, shared state in Redis (USE_REDIS, REDIS_URI with the existing password).
+- LiteLLM: preStop pause of 5s.
+- All changes through PRs; drills with kubectl on purpose.
+
+**Learned**
+- 10 pods on 1 node is scaling, not HA: the node is a single point of failure.
+- A PDB makes drains safe, not fast. On one node, a drain can never finish.
+- HPA has a 10% tolerance. My load test first failed because the load pod ran on the same node.
+- ignoreDifferences ignores a field, not a person; the HPA's min/max in Git are the real limits. RBAC stops manual changes.
+- Before scaling an app, check where it keeps state (LibreChat streams were in memory).
+
+**Open:** one 503 out of 343 after adding preStop; repeat with timestamps.
+
+**Limits (single node):** no node-level HA; Postgres, MongoDB, Redis single instance; local-path storage tied to one disk.
+
+**Next:** Day 10, migration with live traffic and rollback drill.

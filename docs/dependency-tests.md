@@ -50,3 +50,15 @@ When the model backend went down, the gateway's health check stayed green, while
 | D5 Postgres scaled to 0 | LiteLLM 0/1 NotReady, 0 restarts, Service had no endpoints; back to 1/1 by itself | Readiness includes the DB, liveness does not |
 
 Design question from D5: DB in readiness = whole gateway leaves the Service during a DB outage. Trade-off to decide.
+
+## HA and autoscaling (Day 9)
+
+| Drill | Result | Why |
+| --- | --- | --- |
+| Drain node, LiteLLM only (PDB minAvailable 1) | 1 pod evicted, 2nd refused by the PDB; replacement Pending (node cordoned); 0 failed requests in 13 min | PDB limits voluntary disruptions; one node means drain can never finish |
+| Manual scale LiteLLM to 1 | HPA restored 2 within seconds; Argo CD ignored it | HPA owns replicas (min/max in Git) |
+| Load test, target 70% | No scale-up: CPU 65-71%, inside the 10% tolerance; load pod used 1.3 of 2 CPUs | Load generator on the same node starved the target |
+| Target 50% via PR | 2 -> 3 pods; new pod Ready in ~70s; back to 2 about 2 min after the load stopped | ceil(2 x 68/50) = 3, capped by maxReplicas |
+| LibreChat 2 replicas + Redis | Logs show Redis clients and pub/sub, no in-memory streams; pod deleted, user stayed logged in | JWT_SECRET shared, chats in MongoDB, streams in Redis |
+| Delete a LiteLLM pod, no preStop | 3943 requests, 0 failures | Single node: endpoint update is very fast |
+| Delete a LiteLLM pod, preStop 5s | 343 requests, 1 x 503 (0.3%) | Open: one run only; repeat with timestamps |
