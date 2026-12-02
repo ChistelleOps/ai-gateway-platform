@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontdoor-template
+  namespace: aigw
+data:
+  default.conf.template: |
+    server {
+      listen 4000;
+      location / {
+        proxy_pass ${LLM_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_read_timeout 120s;
+        add_header X-Upstream $upstream_addr always;
+      }
+    }
+    server {
+      listen 3080;
+      location / {
+        proxy_pass ${CHAT_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+        add_header X-Upstream $upstream_addr always;
+      }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontdoor
+  namespace: aigw
+spec:
+  selector:
+    app: frontdoor
+  ports:
+    - name: api
+      port: 4000
+    - name: chat
+      port: 3080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontdoor
+  namespace: aigw
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: frontdoor
+  template:
+    metadata:
+      labels:
+        app: frontdoor
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28-alpine
+          env:
+            - name: LLM_UPSTREAM
+              value: http://172.31.11.207:4000
+            - name: CHAT_UPSTREAM
+              value: http://172.31.11.207:3080
+          ports:
+            - containerPort: 4000
+            - containerPort: 3080
+          readinessProbe:
+            tcpSocket:
+              port: 4000
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: templates
+              mountPath: /etc/nginx/templates
+      volumes:
+        - name: templates
+          configMap:
+            name: frontdoor-template
