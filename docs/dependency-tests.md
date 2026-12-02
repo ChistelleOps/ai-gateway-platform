@@ -62,3 +62,13 @@ Design question from D5: DB in readiness = whole gateway leaves the Service duri
 | LibreChat 2 replicas + Redis | Logs show Redis clients and pub/sub, no in-memory streams; pod deleted, user stayed logged in | JWT_SECRET shared, chats in MongoDB, streams in Redis |
 | Delete a LiteLLM pod, no preStop | 3943 requests, 0 failures | Single node: endpoint update is very fast |
 | Delete a LiteLLM pod, preStop 5s | 343 requests, 1 x 503 (0.3%) | Open: one run only; repeat with timestamps |
+
+## Migration Swarm -> k3s (Day 10)
+
+| Event | Downtime | Data |
+| --- | --- | --- |
+| Cutover (freeze 20:09:47 UTC -> last 502 at 20:14:00) | 4 min 13 s | Counts matched: 5 keys, 1 user, 4 chats; users stayed logged in |
+| Rollback to Swarm (revert PR) | 0 failed requests | Divergence: Swarm 4 chats, k3s 5 (chat written after the cutover) |
+| Forward again (revert of the revert) | (from probe) | k3s data back, 5 chats |
+
+Where the cutover time went: dump + restore took seconds (357 KB + 96 KB); ~1 min 50 s freeze-to-start (including manual count checks); ~2 min app startup; 16 s Argo CD sync + front door rollout.

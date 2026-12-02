@@ -150,3 +150,26 @@ I run kubectl get endpoints. If it's empty, either the Service selector doesn't 
 **Limits (single node):** no node-level HA; Postgres, MongoDB, Redis single instance; local-path storage tied to one disk.
 
 **Next:** Day 10, migration with live traffic and rollback drill.
+
+## Day 10 (Wed 12/2): migration Swarm -> k3s with live traffic
+
+**Done**
+- B0 checks: stack `ai`, Postgres service `ai_db` (16.16 on both sides), module SG uses separate rule resources (safe to add one).
+- Terraform: SG rule k3s -> Swarm on 4000/3080. Tested before (timeout, 000) and after (200).
+- Front door (nginx in k3s) with X-Upstream header; users moved to it before the migration.
+- Swarm secrets copied into k3s Secrets without printing them (salt, master, JWT, CREDS, LibreChat key).
+- Rehearsal: dumps readable, 357 KB + 96 KB.
+- Cutover runbook: Argo CD paused, k3s writers at 0, Swarm frozen, dump, restore, counts matched (5/1/4), apps started, Argo CD resumed, switch PR #41 merged.
+- Downtime 4 min 13 s, measured by a probe every 0.5 s. Users stayed logged in.
+- Rollback drill: 0 failed requests; data divergence 4 vs 5 chats. Forward again; Swarm frozen as fallback.
+
+**Learned**
+- The switch is instant when the target is warm; downtime comes from the copy and the cold start.
+- Secrets must travel with the data, or keys and logins break.
+- Rollback is cheap for traffic and expensive for data: decide a time limit before the window.
+
+**To cut the downtime:** start the new apps before the freeze, script the go/no-go checks, replication for big data.
+
+**Follow-ups:** decommission Swarm after the fallback period (remove migration.tf, then the module call); delete the *.before-day10.env backups and /tmp dumps.
+
+**Next:** Day 11, monitoring and the synthetic check.
