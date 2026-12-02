@@ -15,7 +15,7 @@ metadata:
   name: librechat
   namespace: aigw
 spec:
-  replicas: 1
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -56,6 +56,17 @@ spec:
               value: http://localhost:3080
             - name: ALLOW_REGISTRATION
               value: "true"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: aigw-secrets
+                  key: REDIS_PASSWORD
+            - name: USE_REDIS
+              value: "true"
+            - name: REDIS_URI
+              value: redis://:$(REDIS_PASSWORD)@redis:6379
+            - name: REDIS_KEY_PREFIX
+              value: librechat
           ports:
             - containerPort: 3080
           startupProbe:
