@@ -66,9 +66,9 @@ spec:
           image: nginx:1.28-alpine
           env:
             - name: LLM_UPSTREAM
-              value: http://litellm:4000
+              value: http://172.31.11.207:4000
             - name: CHAT_UPSTREAM
-              value: http://librechat:3080
+              value: http://172.31.11.207:3080
           ports:
             - containerPort: 4000
             - containerPort: 3080
