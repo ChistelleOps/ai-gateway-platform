@@ -62,6 +62,10 @@ spec:
                   key: REDIS_PASSWORD
           ports:
             - containerPort: 4000
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           startupProbe:
             httpGet:
               path: /health/liveliness
