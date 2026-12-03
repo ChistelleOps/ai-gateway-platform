@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: litellm-synthetic
+  namespace: aigw
+spec:
+  jobName: litellm-synthetic
+  interval: 30s
+  module: litellm_models
+  prober:
+    url: blackbox-prometheus-blackbox-exporter.monitoring.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://frontdoor.aigw.svc:4000/v1/models
+      labels:
+        service: litellm
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: aigw-synthetic
+  namespace: aigw
+spec:
+  groups:
+    - name: aigw-synthetic
+      rules:
+        - alert: LiteLLMSyntheticCheckFailing
+          expr: probe_success{job="litellm-synthetic"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "LiteLLM synthetic check is failing"
+            description: "The probe to {{ $labels.instance }} has failed for 2 minutes. Users probably cannot use the gateway."
+        - alert: LiteLLMSyntheticCheckSlow
+          expr: probe_duration_seconds{job="litellm-synthetic"} > 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "LiteLLM synthetic check is slow (over 2s)"
+        - alert: LiteLLMSyntheticCheckMissing
+          expr: absent(probe_success{job="litellm-synthetic"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No synthetic check results. The monitoring itself may be broken."
