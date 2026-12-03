@@ -31,4 +31,5 @@ module "k3s_server" {
   ssh_cidr        = var.my_ip_cidr
   public_key      = file(pathexpand(var.ssh_public_key_path))
   cloud_init_file = "${path.module}/templates/k3s.yaml.tftpl"
+  instance_type   = "t3.xlarge"
 }
