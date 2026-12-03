@@ -150,3 +150,51 @@ I run kubectl get endpoints. If it's empty, either the Service selector doesn't 
 **Limits (single node):** no node-level HA; Postgres, MongoDB, Redis single instance; local-path storage tied to one disk.
 
 **Next:** Day 10, migration with live traffic and rollback drill.
+
+## Day 11 (Thu Dec 3): monitoring, synthetic check, usage report, air-gap readiness
+
+**Capacity first**
+- Before monitoring: node CPU requests 92%, memory used 78% (t3.large). Resized to t3.xlarge with Terraform (PR #45).
+- After resize: CPU requests 41%, memory 32%. After adding monitoring: memory 46%.
+
+**Monitoring (kube-prometheus-stack 94.4.1 through Argo CD)**
+- 13 targets, all UP. k3s-internal components (controller-manager, scheduler, etcd, proxy) disabled because k3s runs them in one process.
+- Grafana OOMKilled at 256Mi. Raised to 512Mi (PR #47). The fix waited because the first Argo CD sync was in a retry loop (5 retries) on the same chart revision. Faster next time: Terminate, then Sync.
+- Grafana login failed: Grafana 13 password policy rejected a hex-only password at startup, with no visible error. Fixed with a compliant password and `grafana cli admin reset-admin-password`. The image is distroless (no shell).
+
+**Real usage vs. requests (Prometheus)**
+- LiteLLM: ~1 GiB real vs. 512Mi request. Raised the request to 1Gi. CPU request kept (HPA scales on CPU % of the request).
+- MongoDB was the busiest pod at idle (~90m CPU).
+
+**Synthetic check**
+- Blackbox exporter 12.0.0. Dedicated LiteLLM key `synthetic-probe` (rpm_limit 10), stored in a Secret mounted as a file (`credentials_file`).
+- Probe: GET /v1/models through the front door every 30s, checks the 200 status and a `"data"` body. Baseline: 25 ms.
+- Alerts: Failing (critical, for 2m), Slow (>2s, for 5m), Missing (absent results, for 5m).
+- Drill: blocked the key → 401 → alert pending → firing. Unblocked at 17:40:41 UTC → resolved.
+- Time to detect ≈ probe interval + rule evaluation interval + `for` (+ LiteLLM key cache up to 60s).
+
+**Usage report (scripts/usage-report.sh)**
+- Requests, tokens and estimated spend per key alias and model, from LiteLLM_SpendLogs. Input checked (digits only).
+- The synthetic probe does not appear (/v1/models is not an LLM call).
+- Findings: one shared key for all LibreChat users; two keys with no alias or owner.
+
+**Air-gap readiness**
+- Inventory: 27 images from 5 registries (Docker Hub, ghcr.io, quay.io, public.ecr.aws, registry.k8s.io), plus Helm repos, GitHub, LiteLLM's cost map and Ollama model downloads.
+- Pinned litellm, librechat and ollama by digest (PR #51). LiteLLM uses its local cost map (PR #52).
+- Egress lockdown in aigw: deny all, allow DNS and in-namespace traffic. LiteLLM → github.com: Connection refused (kube-router rejects, Calico would time out). Probe and chat still work.
+
+**Lessons**
+- Set memory limits from measurements, not guesses.
+- Secrets and env vars are read only at pod start.
+- macOS sed is BSD: `-i` takes a backup suffix. Use `perl -pi -e` for portable edits.
+- A commit made on main by mistake: move it to a branch, reset main to origin, open a PR.
+
+**Open items**
+- Deeper probe: a tiny chat completion (max_tokens 1) every 5 minutes, to test the model itself.
+- Check for a leftover `synthetic-probe` key from the first failed attempt, and delete it.
+- Per-team keys, and required alias and owner metadata on every key.
+- Mirror images to an internal registry. mongo:8, postgres:16 and redis:7 still float within their major version.
+- Ingress NetworkPolicies (only egress is locked today).
+- Alertmanager has no receiver yet (email, Teams or PagerDuty in production).
+- From Day 9: one 503 after preStop (1/343).
+- Decommission Swarm (remove migration.tf).
