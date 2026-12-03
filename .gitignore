@@ -18,3 +18,5 @@ kubeconfig*
 k8s/aigw/secrets.env
 
 k8s/aigw/*.env
+
+reports/
