@@ -40,7 +40,7 @@ spec:
     spec:
       containers:
         - name: ollama
-          image: ollama/ollama
+          image: docker.io/ollama/ollama@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4  # latest on 2026-12-03
           ports:
             - containerPort: 11434
           readinessProbe:
