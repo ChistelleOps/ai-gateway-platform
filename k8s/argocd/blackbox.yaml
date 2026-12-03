@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: blackbox
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-blackbox-exporter
+    targetRevision: "12.0.0"
+    helm:
+      releaseName: blackbox
+      valuesObject:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+        extraSecretMounts:
+          - name: probe-key
+            mountPath: /etc/secrets
+            secretName: blackbox-probe-key
+            readOnly: true
+            defaultMode: 420
+        config:
+          modules:
+            litellm_models:
+              prober: http
+              timeout: 10s
+              http:
+                method: GET
+                valid_status_codes: [200]
+                preferred_ip_protocol: ip4
+                fail_if_body_not_matches_regexp:
+                  - '"data"'
+                authorization:
+                  type: Bearer
+                  credentials_file: /etc/secrets/key
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
