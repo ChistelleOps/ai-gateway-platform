@@ -34,6 +34,8 @@ spec:
           image: ghcr.io/berriai/litellm@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c  # main-stable on 2026-12-03
           args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
           env:
+            - name: LITELLM_LOCAL_MODEL_COST_MAP
+              value: "True"
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
