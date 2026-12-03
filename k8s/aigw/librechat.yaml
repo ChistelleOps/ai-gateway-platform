@@ -35,7 +35,7 @@ spec:
           command: ["sh", "-c", "until nc -z mongodb 27017; do echo waiting for mongodb; sleep 2; done"]
       containers:
         - name: librechat
-          image: ghcr.io/danny-avila/librechat:latest
+          image: ghcr.io/danny-avila/librechat@sha256:c5db3331b845e1f289f8d04c0c77936c4bbe372f76730a804abc1c37e44d23a9  # latest on 2026-12-03
           envFrom:
             - secretRef:
                 name: librechat-secrets

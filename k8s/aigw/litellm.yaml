@@ -31,7 +31,7 @@ spec:
     spec:
       containers:
         - name: litellm
-          image: ghcr.io/berriai/litellm:main-stable
+          image: ghcr.io/berriai/litellm@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c  # main-stable on 2026-12-03
           args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
           env:
             - name: POSTGRES_PASSWORD
