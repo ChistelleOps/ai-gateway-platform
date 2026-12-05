@@ -151,6 +151,28 @@ I run kubectl get endpoints. If it's empty, either the Service selector doesn't 
 
 **Next:** Day 10, migration with live traffic and rollback drill.
 
+## Day 10 (Wed Dec 2): the migration, Swarm → k3s
+
+**Prepare**
+- Network path: a Terraform security group rule from k3s to Swarm (ports 4000 and 3080). Tested before (timeout) and after (200).
+- Front door (nginx) on k3s, first pointing to Swarm. Users moved to it before the cutover: the old account and chats were visible.
+- Secrets copied from Swarm without printing them: salt key, master key, JWT secrets, CREDS key and IV, LibreChat key.
+- A rehearsal before the real cutover.
+
+**Cutover**
+- Write freeze at 20:09:47 UTC; last 502 at 20:14:00 UTC → **4 min 13 s** of downtime.
+- Postgres and MongoDB copied; counts matched: 5 keys, 1 user, 4 chats.
+- The front door switched to k3s through a pre-approved PR. Users stayed logged in (same secrets).
+
+**Rollback drill**
+- Switched back to Swarm: **0 failed requests**.
+- Data divergence: Swarm had 4 chats, k3s had 5. Data written after the cutover only exists on the new side → a rollback has a time limit (point of no return).
+- Switched forward again. Swarm is frozen (services at 0) as the fallback.
+
+**Lessons**
+- The data and the secrets are the migration. The same salt key kept every API key working.
+- Measure downtime with a probe, and be precise: 4:13, not "about 4 minutes".
+
 ## Day 11 (Thu Dec 3): monitoring, synthetic check, usage report, air-gap readiness
 
 **Capacity first**
