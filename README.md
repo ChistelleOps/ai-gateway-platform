@@ -6,6 +6,10 @@ A hands-on lab that rebuilds a small enterprise AI platform and migrates it from
 - **The platform:** AWS (EC2) built with Terraform; Docker Compose → Docker Swarm → k3s; GitOps with Argo CD; Prometheus, Grafana and a synthetic check.
 - **What it is:** a self-built lab, on single-node clusters and small local models (Ollama instead of a managed model service). The goal is the **process**: build it in code, migrate it safely, measure everything, and write down what was learned.
 
+## Status
+
+The AWS lab was **decommissioned on December 10, 2026**, to stop costs ([teardown.md](docs/teardown.md)). Everything can be rebuilt from this repository in about an hour ([rebuild.md](docs/rebuild.md)).
+
 ## Architecture (final state)
 
 ```
@@ -49,18 +53,20 @@ A hands-on lab that rebuilds a small enterprise AI platform and migrates it from
 | `k8s/aigw` | The platform on Kubernetes: StatefulSets for the databases, Deployments with probes, PDBs, HPA, front door, alerts, NetworkPolicy |
 | `k8s/argocd` | Argo CD Applications: the platform, kube-prometheus-stack, the blackbox exporter |
 | `scripts/` | `lab-start.sh` / `lab-stop.sh` (stop EC2 when not in use), `tf-init.sh`, `usage-report.sh` |
-| `docs/` | Design, plan, daily journal, dependency failure tests |
+| `docs/` | Design, daily journal, dependency failure tests, demo, rebuild and teardown guides |
 
 ## How to run it
 
 > Secrets are never in Git. Each `*.env.example` file lists the variables to fill in; the real `.env` files are ignored.
 
-1. **AWS foundation:** in `terraform/bootstrap`, then `terraform/envs/dev`: copy the `*.example` files, then `terraform init -backend-config=backend.hcl` and `terraform apply`.
-2. **Start the servers:** `./scripts/lab-start.sh` (and `./scripts/lab-stop.sh` when done).
-3. **Reach the cluster:** an SSH tunnel to the k3s API (port 6443); the API is never open to the internet.
-4. **Secrets:** fill `k8s/aigw/secrets.env` and `librechat-secrets.env` from the examples, then create the Kubernetes Secrets from them.
-5. **Deploy:** install Argo CD, then `kubectl apply -f k8s/argocd/`. From then on, every change is a pull request: Argo CD applies `main`.
-6. **Usage report:** `./scripts/usage-report.sh 7` (requests, tokens and spend per key and model, last 7 days).
+The full steps are in **[docs/rebuild.md](docs/rebuild.md)**. In short:
+
+1. **AWS:** `terraform apply` in `terraform/envs/dev` (the state bucket and budget in `terraform/bootstrap` already exist).
+2. **Reach the cluster:** an SSH tunnel to the k3s API (port 6443); the API is never open to the internet.
+3. **Secrets:** create the Kubernetes Secrets from the filled `.env` files.
+4. **Deploy:** install Argo CD, then apply the Applications in `k8s/argocd/`. From then on, every change is a pull request: Argo CD applies `main`.
+5. **Use it:** `./scripts/lab-start.sh` / `./scripts/lab-stop.sh`, the demo in [docs/demo.md](docs/demo.md), and `./scripts/usage-report.sh 7` for usage per key and model.
+6. **Remove it:** [docs/teardown.md](docs/teardown.md).
 
 ## What I learned (short)
 
@@ -86,3 +92,6 @@ A hands-on lab that rebuilds a small enterprise AI platform and migrates it from
 - [docs/design.md](docs/design.md): objectives, architecture, test plan
 - [docs/journal.md](docs/journal.md): what was done each day, with the numbers and the problems solved
 - [docs/dependency-tests.md](docs/dependency-tests.md): what happens when each dependency fails
+- [docs/demo.md](docs/demo.md): how to start the lab and show the platform in about 5 minutes
+- [docs/rebuild.md](docs/rebuild.md): rebuild the whole lab from scratch
+- [docs/teardown.md](docs/teardown.md): what was destroyed on December 10, 2026, and how
