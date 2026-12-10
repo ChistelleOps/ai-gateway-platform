@@ -1,11 +1,13 @@
 # CI resources for the container-security-lab pipeline.
-# Created by hand with the AWS CLI on 11/22, imported into Terraform on 11/25 (see import-ci.tf).
+# First created by hand with the AWS CLI on 11/22, then imported into Terraform on 11/25.
+# force_delete lets terraform destroy remove the repository even when it still holds images.
 
 # ---------- ECR ----------
 
 resource "aws_ecr_repository" "container_security_lab" {
   name                 = "container-security-lab"
   image_tag_mutability = "IMMUTABLE"
+  force_delete         = true
 
   encryption_configuration {
     encryption_type = "AES256"

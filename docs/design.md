@@ -1,14 +1,14 @@
 # Project Design Document: AI Gateway Platform
 
-Christelle Nono Tigang · Version 1.0 · November 23, 2026 · Companion to the plan "AI Gateway Platform: Plan to the Team Interview"
+Christelle Nono Tigang · Version 1.0 · November 23, 2026
 
-**What this document is:** the design you write **before** building, like on a real team. It answers: **why** (objectives), **what** (architecture), **how** (sequence, tests, monitoring), and **what you deliver** (GitHub). The daily plan tells you **when**. Put this document in your repo as `docs/design.md`.
+**What this document is:** the design written **before** building, like on a real team. It answers: **why** (objectives), **what** (architecture), **how** (sequence, tests, monitoring), and **what is delivered** (GitHub).
 
 # 1. Objectives
 
-## 1.1 The problem (from the Lincoln Lab screening)
+## 1.1 The problem
 
-An enterprise AI team runs an **AI gateway (LiteLLM)** and a **chat app (LibreChat)** on **Docker Swarm**, on Linux VMs. Usage grows **about 80% per month**, the service must become **tier 0** (no downtime), capacity planning is **manual**, and the platform must move to **Kubernetes on AWS** with **infrastructure as code**, so it can be **copied to an air-gapped classified environment**. The team also needs **usage reporting**.
+This project models a common situation. An enterprise AI team runs an **AI gateway (LiteLLM)** and a **chat app (LibreChat)** on **Docker Swarm**, on Linux VMs. Usage grows **quickly**, the service must become **tier 0** (no downtime), capacity planning is **manual**, and the platform must move to **Kubernetes on AWS** with **infrastructure as code**, so it can also run in an **air-gapped** (disconnected) environment. The team also needs **usage reporting**.
 
 ## 1.2 Project objectives
 
@@ -44,7 +44,7 @@ An enterprise AI team runs an **AI gateway (LiteLLM)** and a **chat app (LibreCh
 | Single-node Swarm and single-node k3s in AWS | Multi-node clusters (noted as a production difference) |
 | Terraform for all AWS resources | Managed RDS/ElastiCache (discussed in docs as the production choice) |
 | Synthetic check, Prometheus, Grafana, alerts | 24/7 on-call (described, not run) |
-| EKS **after** the interview | A real classified environment (simulated by air-gapped mode) |
+| EKS (future work) | A real disconnected environment (simulated with an egress lockdown) |
 
 
 # 2. Architecture
@@ -143,7 +143,7 @@ client -> HAProxy -> LiteLLM -> (check key in Postgres, limits in Redis) -> Olla
 | **Bootstrap** | `terraform/bootstrap/` | S3 state bucket (versioning, encryption, no public access) | Local (one time) |
 | **Infrastructure** | `terraform/envs/dev/` | Budget alert, swarm-node, k3s-node, security groups, Elastic IPs, extra EBS volume, ECR repo, OIDC role (imported) | S3 + lock file |
 | **Platform** | `terraform/platform/` | ArgoCD on k3s (helm provider) | S3 + lock file (separate key) |
-| *(After interview)* | `terraform/envs/secure/` + EKS module | EKS, VPC endpoints, same code with other variables | S3 |
+| *(Future)* | `terraform/envs/secure/` + EKS module | EKS, VPC endpoints, same code with other variables | S3 |
 
 **Why layers:** smaller blast radius, faster plans, and **apps are deployed by GitOps, not Terraform.**
 
@@ -273,7 +273,7 @@ ai-gateway-platform/
 │   ├── traffic-generator.js     # k6
 │   └── seed-data.sh
 ├── scripts/                     # lab-start.sh, lab-stop.sh, secrets.sh
-├── .github/workflows/           # (after interview: full pipeline)
+├── .github/workflows/           # (future: full pipeline)
 └── docs/
     ├── design.md                # this document
     ├── journal.md               # daily log
@@ -313,36 +313,9 @@ ai-gateway-platform/
 - ☐ Someone else could follow "How to run"
 
 
-# 7. Technical panel preparation
+# 7. Demo
 
-## 7.1 Daily practice rotation (15:30 block)
-
-| Day | Linux scenario (out loud) | Team interview question (out loud) |
-|---|---|---|
-| 2 | 1. Slow server | "Tell us about yourself" (new intro) |
-| 3 | 2. Disk full + LVM | "How would you migrate from Swarm to EKS?" |
-| 4 | 3. Service won't start | "How do you make a service tier 0?" |
-| 5 | 4. Can't reach the app | "Usage grows 80% a month. Capacity?" |
-| 6 | 5. Can't SSH | "How would you monitor the whole path?" |
-| 7 | 6. High CPU | "How do you manage secrets in Kubernetes?" |
-| 8 | 7. Won't boot | "How do you deploy without downtime?" |
-| 9 | Permissions, SELinux, systemd basics | "What's in your migration runbook?" |
-| 10 | Networking basics | **"Tell us about your migration"** (lab story) |
-| 11 | All flowcharts from memory | "We need better reporting" |
-| 12 | — (short day) | — |
-| 13 | Kubernetes scenarios | "How do you build for an air-gapped environment?" |
-
-## 7.2 Who you'll meet, and what they'll ask
-
-See the **Team Interview Guide** (PDF): questions by person (infrastructure engineer, developers, data scientists, business analysts), model answers, and your questions for them.
-
-## 7.3 The 5-minute demo (for the prep day, and maybe the interview)
-
-1. **The problem** (30 s): their situation, in one sentence each
-2. **Architecture** (1 min): before and after diagrams
-3. **The migration** (2 min): data and secrets, gradual cutover, rollback, **seconds of impact**
-4. **Tier 0** (1 min): HA, autoscaling, synthetic check, usage dashboard, air-gapped
-5. **What I'd do differently in production** (30 s): RDS/ElastiCache, multi-AZ EKS, Bedrock quotas, on-call
+See [demo.md](demo.md): how to start the lab, check it, and show the platform in about 5 minutes.
 
 
 # 8. Risks and mitigations
@@ -350,16 +323,14 @@ See the **Team Interview Guide** (PDF): questions by person (infrastructure engi
 | Risk | Impact | Mitigation |
 |---|---|---|
 | 8 GB is not enough (model + k3s + monitoring) | Pods evicted, slow | Smallest model; small monitoring values; stop Swarm stack when not needed; bigger instance for Days 9–10 only |
-| AWS cost grows | Budget surprise | Budget alert; stop instances daily; no EKS before the interview |
+| AWS cost grows | Budget surprise | Budget alert; stop instances daily; EKS only after the core work is done |
 | A tool version changes its config | Lost time | Pin versions; read the official docs for the version you use |
 | LiteLLM metrics need a license in your version | No `/metrics` | Use the synthetic check + Postgres spend data instead |
-| Behind schedule | Unfinished story | Checkpoints; cut the optional parts first (pipeline, chaos) |
-| Interview moved earlier | Less time | Stop the day before; prep day; present the rest as "my plan" |
-| Tiredness | Weaker interview | Sunday short days; real breaks; stop at 17:15 |
+| Behind schedule | Unfinished scope | Checkpoints; cut the optional parts first (pipeline, chaos) |
 
 # 9. Project definition of done
 
 - ☐ All objectives O1–O8 pass their success criteria, **or** the README honestly says what's left
 - ☐ Migration results with a measured user impact and a timed rollback
 - ☐ README, diagrams and docs complete; no secrets in Git
-- ☐ You can present the project in 5 minutes and answer follow-up questions
+- ☐ The project can be presented in 5 minutes, with follow-up questions answered
